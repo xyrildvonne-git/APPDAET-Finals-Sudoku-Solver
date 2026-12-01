@@ -1,0 +1,163 @@
+<html>
+<head>
+<title>puzzle_manager.py</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #5f826b; font-style: italic;}
+.s1 { color: #bcbec4;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #bcbec4;}
+.s4 { color: #6aab73;}
+.s5 { color: #2aacb8;}
+.s6 { color: #7a7e85;}
+</style>
+</head>
+<body bgcolor="#191a1c">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+puzzle_manager.py</font>
+</center></td></tr></table>
+<pre><span class="s0">&quot;&quot;&quot;Load, select, and reset Sudoku puzzle templates. 
+ 
+Built-in puzzles are read from data/puzzles.json. 
+ 
+NOTE: The JSON format is: 
+  {&quot;id&quot;: 1, &quot;name&quot;: &quot;Puzzle 1&quot;, &quot;board&quot;: [[...9 rows of 9 values...]]} 
+ 
+&quot;&quot;&quot;</span>
+
+<span class="s2">import </span><span class="s1">json</span>
+<span class="s2">from </span><span class="s1">pathlib </span><span class="s2">import </span><span class="s1">Path</span>
+<span class="s2">from </span><span class="s1">typing </span><span class="s2">import </span><span class="s1">Any</span>
+
+<span class="s1">PROJECT_DIR </span><span class="s3">= </span><span class="s1">Path</span><span class="s3">(</span><span class="s1">__file__</span><span class="s3">).</span><span class="s1">resolve</span><span class="s3">().</span><span class="s1">parent</span>
+<span class="s1">PUZZLE_FILE </span><span class="s3">= </span><span class="s1">PROJECT_DIR </span><span class="s3">/ </span><span class="s4">&quot;data&quot; </span><span class="s3">/ </span><span class="s4">&quot;puzzles.json&quot;</span>
+
+
+<span class="s2">def </span><span class="s1">validate_puzzle</span><span class="s3">(</span><span class="s1">board</span><span class="s3">: </span><span class="s1">list</span><span class="s3">[</span><span class="s1">list</span><span class="s3">[</span><span class="s1">int</span><span class="s3">]]) </span><span class="s1">-&gt; tuple</span><span class="s3">[</span><span class="s1">bool</span><span class="s3">, </span><span class="s1">str</span><span class="s3">]:</span>
+    <span class="s0">&quot;&quot;&quot;Check 9x9 dimensions, cell values, and contradictory given clues.&quot;&quot;&quot;</span>
+    <span class="s2">if not </span><span class="s1">isinstance</span><span class="s3">(</span><span class="s1">board</span><span class="s3">, </span><span class="s1">list</span><span class="s3">) </span><span class="s2">or </span><span class="s1">len</span><span class="s3">(</span><span class="s1">board</span><span class="s3">) != </span><span class="s5">9</span><span class="s3">:</span>
+        <span class="s2">return False</span><span class="s3">, </span><span class="s4">&quot;Puzzle must contain exactly 9 rows.&quot;</span>
+
+    <span class="s2">for </span><span class="s1">row_index</span><span class="s3">, </span><span class="s1">row </span><span class="s2">in </span><span class="s1">enumerate</span><span class="s3">(</span><span class="s1">board</span><span class="s3">):</span>
+        <span class="s2">if not </span><span class="s1">isinstance</span><span class="s3">(</span><span class="s1">row</span><span class="s3">, </span><span class="s1">list</span><span class="s3">) </span><span class="s2">or </span><span class="s1">len</span><span class="s3">(</span><span class="s1">row</span><span class="s3">) != </span><span class="s5">9</span><span class="s3">:</span>
+            <span class="s2">return False</span><span class="s3">, </span><span class="s4">f&quot;Row </span><span class="s2">{</span><span class="s1">row_index </span><span class="s3">+ </span><span class="s5">1</span><span class="s2">} </span><span class="s4">must contain exactly 9 cells.&quot;</span>
+        <span class="s2">for </span><span class="s1">col_index</span><span class="s3">, </span><span class="s1">value </span><span class="s2">in </span><span class="s1">enumerate</span><span class="s3">(</span><span class="s1">row</span><span class="s3">):</span>
+            <span class="s2">if </span><span class="s1">isinstance</span><span class="s3">(</span><span class="s1">value</span><span class="s3">, </span><span class="s1">bool</span><span class="s3">) </span><span class="s2">or not </span><span class="s1">isinstance</span><span class="s3">(</span><span class="s1">value</span><span class="s3">, </span><span class="s1">int</span><span class="s3">) </span><span class="s2">or </span><span class="s1">value </span><span class="s2">not in </span><span class="s1">range</span><span class="s3">(</span><span class="s5">10</span><span class="s3">):</span>
+                <span class="s2">return False</span><span class="s3">, (</span>
+                    <span class="s4">f&quot;Cell at row </span><span class="s2">{</span><span class="s1">row_index </span><span class="s3">+ </span><span class="s5">1</span><span class="s2">}</span><span class="s4">, column </span><span class="s2">{</span><span class="s1">col_index </span><span class="s3">+ </span><span class="s5">1</span><span class="s2">} </span><span class="s4">&quot;</span>
+                    <span class="s4">&quot;must be an integer from 0 to 9.&quot;</span>
+                <span class="s3">)</span>
+
+    <span class="s6"># Check duplicate non-zero values in every row and column</span>
+    <span class="s2">for </span><span class="s1">index </span><span class="s2">in </span><span class="s1">range</span><span class="s3">(</span><span class="s5">9</span><span class="s3">):</span>
+        <span class="s1">row_values </span><span class="s3">= [</span><span class="s1">value </span><span class="s2">for </span><span class="s1">value </span><span class="s2">in </span><span class="s1">board</span><span class="s3">[</span><span class="s1">index</span><span class="s3">] </span><span class="s2">if </span><span class="s1">value </span><span class="s3">!= </span><span class="s5">0</span><span class="s3">]</span>
+        <span class="s2">if </span><span class="s1">len</span><span class="s3">(</span><span class="s1">row_values</span><span class="s3">) != </span><span class="s1">len</span><span class="s3">(</span><span class="s1">set</span><span class="s3">(</span><span class="s1">row_values</span><span class="s3">)):</span>
+            <span class="s2">return False</span><span class="s3">, </span><span class="s4">f&quot;Contradictory clues in row </span><span class="s2">{</span><span class="s1">index </span><span class="s3">+ </span><span class="s5">1</span><span class="s2">}</span><span class="s4">.&quot;</span>
+
+        <span class="s1">column_values </span><span class="s3">= [</span><span class="s1">board</span><span class="s3">[</span><span class="s1">row</span><span class="s3">][</span><span class="s1">index</span><span class="s3">] </span><span class="s2">for </span><span class="s1">row </span><span class="s2">in </span><span class="s1">range</span><span class="s3">(</span><span class="s5">9</span><span class="s3">) </span><span class="s2">if </span><span class="s1">board</span><span class="s3">[</span><span class="s1">row</span><span class="s3">][</span><span class="s1">index</span><span class="s3">] != </span><span class="s5">0</span><span class="s3">]</span>
+        <span class="s2">if </span><span class="s1">len</span><span class="s3">(</span><span class="s1">column_values</span><span class="s3">) != </span><span class="s1">len</span><span class="s3">(</span><span class="s1">set</span><span class="s3">(</span><span class="s1">column_values</span><span class="s3">)):</span>
+            <span class="s2">return False</span><span class="s3">, </span><span class="s4">f&quot;Contradictory clues in column </span><span class="s2">{</span><span class="s1">index </span><span class="s3">+ </span><span class="s5">1</span><span class="s2">}</span><span class="s4">.&quot;</span>
+
+    <span class="s6"># Check duplicate non-zero values in every 3x3 box.</span>
+    <span class="s2">for </span><span class="s1">box_row </span><span class="s2">in </span><span class="s1">range</span><span class="s3">(</span><span class="s5">0</span><span class="s3">, </span><span class="s5">9</span><span class="s3">, </span><span class="s5">3</span><span class="s3">):</span>
+        <span class="s2">for </span><span class="s1">box_col </span><span class="s2">in </span><span class="s1">range</span><span class="s3">(</span><span class="s5">0</span><span class="s3">, </span><span class="s5">9</span><span class="s3">, </span><span class="s5">3</span><span class="s3">):</span>
+            <span class="s1">values </span><span class="s3">= [</span>
+                <span class="s1">board</span><span class="s3">[</span><span class="s1">row</span><span class="s3">][</span><span class="s1">col</span><span class="s3">]</span>
+                <span class="s2">for </span><span class="s1">row </span><span class="s2">in </span><span class="s1">range</span><span class="s3">(</span><span class="s1">box_row</span><span class="s3">, </span><span class="s1">box_row </span><span class="s3">+ </span><span class="s5">3</span><span class="s3">)</span>
+                <span class="s2">for </span><span class="s1">col </span><span class="s2">in </span><span class="s1">range</span><span class="s3">(</span><span class="s1">box_col</span><span class="s3">, </span><span class="s1">box_col </span><span class="s3">+ </span><span class="s5">3</span><span class="s3">)</span>
+                <span class="s2">if </span><span class="s1">board</span><span class="s3">[</span><span class="s1">row</span><span class="s3">][</span><span class="s1">col</span><span class="s3">] != </span><span class="s5">0</span>
+            <span class="s3">]</span>
+            <span class="s2">if </span><span class="s1">len</span><span class="s3">(</span><span class="s1">values</span><span class="s3">) != </span><span class="s1">len</span><span class="s3">(</span><span class="s1">set</span><span class="s3">(</span><span class="s1">values</span><span class="s3">)):</span>
+                <span class="s2">return False</span><span class="s3">, (</span>
+                    <span class="s4">f&quot;Contradictory clues in 3x3 box starting at &quot;</span>
+                    <span class="s4">f&quot;row </span><span class="s2">{</span><span class="s1">box_row </span><span class="s3">+ </span><span class="s5">1</span><span class="s2">}</span><span class="s4">, column </span><span class="s2">{</span><span class="s1">box_col </span><span class="s3">+ </span><span class="s5">1</span><span class="s2">}</span><span class="s4">.&quot;</span>
+                <span class="s3">)</span>
+
+    <span class="s2">return True</span><span class="s3">, </span><span class="s4">&quot;Puzzle is valid.&quot;</span>
+
+
+<span class="s2">def </span><span class="s1">load_puzzles</span><span class="s3">(</span><span class="s1">file_path</span><span class="s3">: </span><span class="s1">str </span><span class="s3">| </span><span class="s1">Path </span><span class="s3">= </span><span class="s1">PUZZLE_FILE</span><span class="s3">) </span><span class="s1">-&gt; list</span><span class="s3">[</span><span class="s1">dict</span><span class="s3">[</span><span class="s1">str</span><span class="s3">, </span><span class="s1">Any</span><span class="s3">]]:</span>
+    <span class="s0">&quot;&quot;&quot;Load and validate puzzles.json&quot;&quot;&quot;</span>
+    <span class="s1">file_path </span><span class="s3">= </span><span class="s1">Path</span><span class="s3">(</span><span class="s1">file_path</span><span class="s3">)</span>
+
+    <span class="s2">if not </span><span class="s1">file_path</span><span class="s3">.</span><span class="s1">exists</span><span class="s3">():</span>
+        <span class="s2">raise </span><span class="s1">FileNotFoundError</span><span class="s3">(</span>
+            <span class="s4">f&quot;Puzzle library not found: </span><span class="s2">{</span><span class="s1">file_path</span><span class="s2">}</span><span class="s4">. &quot;</span>
+        <span class="s3">)</span>
+
+    <span class="s2">with </span><span class="s1">file_path</span><span class="s3">.</span><span class="s1">open</span><span class="s3">(</span><span class="s4">&quot;r&quot;</span><span class="s3">, </span><span class="s1">encoding</span><span class="s3">=</span><span class="s4">&quot;utf-8&quot;</span><span class="s3">) </span><span class="s2">as </span><span class="s1">file</span><span class="s3">:</span>
+        <span class="s1">puzzles </span><span class="s3">= </span><span class="s1">json</span><span class="s3">.</span><span class="s1">load</span><span class="s3">(</span><span class="s1">file</span><span class="s3">)</span>
+
+    <span class="s2">if not </span><span class="s1">isinstance</span><span class="s3">(</span><span class="s1">puzzles</span><span class="s3">, </span><span class="s1">list</span><span class="s3">):</span>
+        <span class="s2">raise </span><span class="s1">ValueError</span><span class="s3">(</span><span class="s4">&quot;puzzles.json must contain a JSON list of puzzles.&quot;</span><span class="s3">)</span>
+
+    <span class="s2">for </span><span class="s1">index</span><span class="s3">, </span><span class="s1">puzzle </span><span class="s2">in </span><span class="s1">enumerate</span><span class="s3">(</span><span class="s1">puzzles</span><span class="s3">, </span><span class="s1">start</span><span class="s3">=</span><span class="s5">1</span><span class="s3">):</span>
+        <span class="s2">if not </span><span class="s1">isinstance</span><span class="s3">(</span><span class="s1">puzzle</span><span class="s3">, </span><span class="s1">dict</span><span class="s3">) </span><span class="s2">or </span><span class="s4">&quot;board&quot; </span><span class="s2">not in </span><span class="s1">puzzle</span><span class="s3">:</span>
+            <span class="s2">raise </span><span class="s1">ValueError</span><span class="s3">(</span><span class="s4">f&quot;Puzzle entry </span><span class="s2">{</span><span class="s1">index</span><span class="s2">} </span><span class="s4">must be an object with a 'board' field.&quot;</span><span class="s3">)</span>
+
+        <span class="s1">is_valid</span><span class="s3">, </span><span class="s1">message </span><span class="s3">= </span><span class="s1">validate_puzzle</span><span class="s3">(</span><span class="s1">puzzle</span><span class="s3">[</span><span class="s4">&quot;board&quot;</span><span class="s3">])</span>
+        <span class="s2">if not </span><span class="s1">is_valid</span><span class="s3">:</span>
+            <span class="s2">raise </span><span class="s1">ValueError</span><span class="s3">(</span><span class="s4">f&quot;Puzzle entry </span><span class="s2">{</span><span class="s1">index</span><span class="s2">} </span><span class="s4">is invalid: </span><span class="s2">{</span><span class="s1">message</span><span class="s2">}</span><span class="s4">&quot;</span><span class="s3">)</span>
+
+        <span class="s1">puzzle</span><span class="s3">.</span><span class="s1">setdefault</span><span class="s3">(</span><span class="s4">&quot;id&quot;</span><span class="s3">, </span><span class="s1">index</span><span class="s3">)</span>
+        <span class="s1">puzzle</span><span class="s3">.</span><span class="s1">setdefault</span><span class="s3">(</span><span class="s4">&quot;name&quot;</span><span class="s3">, </span><span class="s4">f&quot;Puzzle </span><span class="s2">{</span><span class="s1">index</span><span class="s2">}</span><span class="s4">&quot;</span><span class="s3">)</span>
+
+    <span class="s2">return </span><span class="s1">puzzles</span>
+
+
+<span class="s2">def </span><span class="s1">get_puzzle</span><span class="s3">(</span><span class="s1">puzzles</span><span class="s3">: </span><span class="s1">list</span><span class="s3">[</span><span class="s1">dict</span><span class="s3">[</span><span class="s1">str</span><span class="s3">, </span><span class="s1">Any</span><span class="s3">]], </span><span class="s1">puzzle_id</span><span class="s3">: </span><span class="s1">int</span><span class="s3">) </span><span class="s1">-&gt; dict</span><span class="s3">[</span><span class="s1">str</span><span class="s3">, </span><span class="s1">Any</span><span class="s3">]:</span>
+    <span class="s0">&quot;&quot;&quot;Return the puzzle with the given ID, with a fresh board copy.&quot;&quot;&quot;</span>
+    <span class="s2">for </span><span class="s1">puzzle </span><span class="s2">in </span><span class="s1">puzzles</span><span class="s3">:</span>
+        <span class="s2">if </span><span class="s1">puzzle</span><span class="s3">.</span><span class="s1">get</span><span class="s3">(</span><span class="s4">&quot;id&quot;</span><span class="s3">) == </span><span class="s1">puzzle_id</span><span class="s3">:</span>
+            <span class="s2">return </span><span class="s3">{</span>
+                <span class="s3">**</span><span class="s1">puzzle</span><span class="s3">,</span>
+                <span class="s4">&quot;board&quot;</span><span class="s3">: </span><span class="s1">copy_puzzle</span><span class="s3">(</span><span class="s1">puzzle</span><span class="s3">[</span><span class="s4">&quot;board&quot;</span><span class="s3">]),</span>
+            <span class="s3">}</span>
+    <span class="s2">raise </span><span class="s1">KeyError</span><span class="s3">(</span><span class="s4">f&quot;No puzzle found with ID </span><span class="s2">{</span><span class="s1">puzzle_id</span><span class="s2">}</span><span class="s4">.&quot;</span><span class="s3">)</span>
+
+
+<span class="s2">def </span><span class="s1">copy_puzzle</span><span class="s3">(</span><span class="s1">board</span><span class="s3">: </span><span class="s1">list</span><span class="s3">[</span><span class="s1">list</span><span class="s3">[</span><span class="s1">int</span><span class="s3">]]) </span><span class="s1">-&gt; list</span><span class="s3">[</span><span class="s1">list</span><span class="s3">[</span><span class="s1">int</span><span class="s3">]]:</span>
+    <span class="s0">&quot;&quot;&quot;Return a deep copy of a 9x9 board&quot;&quot;&quot;</span>
+    <span class="s2">return </span><span class="s3">[</span><span class="s1">row</span><span class="s3">[:] </span><span class="s2">for </span><span class="s1">row </span><span class="s2">in </span><span class="s1">board</span><span class="s3">]</span>
+
+
+<span class="s2">def </span><span class="s1">parse_puzzle_text</span><span class="s3">(</span><span class="s1">text</span><span class="s3">: </span><span class="s1">str</span><span class="s3">) </span><span class="s1">-&gt; list</span><span class="s3">[</span><span class="s1">list</span><span class="s3">[</span><span class="s1">int</span><span class="s3">]]:</span>
+    <span class="s0">&quot;&quot;&quot;Parse a puzzle written as 81 digits or as 9 rows 
+ 
+    NOTE: Zeros or dots represent empty cells. Whitespace and common separators are ignored. 
+    &quot;&quot;&quot;</span>
+    <span class="s2">if not </span><span class="s1">isinstance</span><span class="s3">(</span><span class="s1">text</span><span class="s3">, </span><span class="s1">str</span><span class="s3">):</span>
+        <span class="s2">raise </span><span class="s1">TypeError</span><span class="s3">(</span><span class="s4">&quot;Puzzle text must be a string.&quot;</span><span class="s3">)</span>
+
+    <span class="s1">cleaned </span><span class="s3">= </span><span class="s4">&quot;&quot;</span><span class="s3">.</span><span class="s1">join</span><span class="s3">(</span>
+        <span class="s1">character </span><span class="s2">for </span><span class="s1">character </span><span class="s2">in </span><span class="s1">text</span>
+        <span class="s2">if </span><span class="s1">character</span><span class="s3">.</span><span class="s1">isdigit</span><span class="s3">() </span><span class="s2">or </span><span class="s1">character </span><span class="s3">== </span><span class="s4">&quot;.&quot;</span>
+    <span class="s3">)</span>
+
+    <span class="s2">if </span><span class="s1">len</span><span class="s3">(</span><span class="s1">cleaned</span><span class="s3">) != </span><span class="s5">81</span><span class="s3">:</span>
+        <span class="s2">raise </span><span class="s1">ValueError</span><span class="s3">(</span>
+            <span class="s4">f&quot;Puzzle text must contain exactly 81 cells; found </span><span class="s2">{</span><span class="s1">len</span><span class="s3">(</span><span class="s1">cleaned</span><span class="s3">)</span><span class="s2">}</span><span class="s4">.&quot;</span>
+        <span class="s3">)</span>
+
+    <span class="s1">board </span><span class="s3">= []</span>
+
+    <span class="s2">for </span><span class="s1">row_index </span><span class="s2">in </span><span class="s1">range</span><span class="s3">(</span><span class="s5">9</span><span class="s3">):</span>
+        <span class="s1">row_text </span><span class="s3">= </span><span class="s1">cleaned</span><span class="s3">[</span><span class="s1">row_index </span><span class="s3">* </span><span class="s5">9</span><span class="s3">:(</span><span class="s1">row_index </span><span class="s3">+ </span><span class="s5">1</span><span class="s3">) * </span><span class="s5">9</span><span class="s3">]</span>
+
+        <span class="s1">row </span><span class="s3">= [</span>
+            <span class="s5">0 </span><span class="s2">if </span><span class="s1">character </span><span class="s3">== </span><span class="s4">&quot;.&quot; </span><span class="s2">else </span><span class="s1">int</span><span class="s3">(</span><span class="s1">character</span><span class="s3">)</span>
+            <span class="s2">for </span><span class="s1">character </span><span class="s2">in </span><span class="s1">row_text</span>
+        <span class="s3">]</span>
+
+        <span class="s1">board</span><span class="s3">.</span><span class="s1">append</span><span class="s3">(</span><span class="s1">row</span><span class="s3">)</span>
+
+    <span class="s1">is_valid</span><span class="s3">, </span><span class="s1">message </span><span class="s3">= </span><span class="s1">validate_puzzle</span><span class="s3">(</span><span class="s1">board</span><span class="s3">)</span>
+
+    <span class="s2">if not </span><span class="s1">is_valid</span><span class="s3">:</span>
+        <span class="s2">raise </span><span class="s1">ValueError</span><span class="s3">(</span><span class="s1">message</span><span class="s3">)</span>
+
+    <span class="s2">return </span><span class="s1">board</span></pre>
+</body>
+</html>

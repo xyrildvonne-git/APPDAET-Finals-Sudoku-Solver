@@ -1,23 +1,11 @@
+
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import ttk, messagebox, filedialog
+from pathlib import Path
 
 from solver import solve_sudoku
 from validator import has_contradictory_clues
-
-
-# Temporary sample puzzle
-# 0 represents an empty cell.
-SAMPLE_PUZZLE = [
-    [5, 3, 0, 0, 7, 0, 0, 0, 0],
-    [6, 0, 0, 1, 9, 5, 0, 0, 0],
-    [0, 9, 8, 0, 0, 0, 0, 6, 0],
-    [8, 0, 0, 0, 6, 0, 0, 0, 3],
-    [4, 0, 0, 8, 0, 3, 0, 0, 1],
-    [7, 0, 0, 0, 2, 0, 0, 0, 6],
-    [0, 6, 0, 0, 0, 0, 2, 8, 0],
-    [0, 0, 0, 4, 1, 9, 0, 0, 5],
-    [0, 0, 0, 0, 8, 0, 0, 7, 9]
-]
+from puzzle_manager import load_puzzles, parse_puzzle_text, copy_puzzle
 
 
 class SudokuGUI:
@@ -25,20 +13,42 @@ class SudokuGUI:
     def __init__(self, root):
         self.root = root
         self.root.title("Sudoku Solver")
-        self.root.geometry("550x680")
+        self.root.geometry("600x750")
         self.root.resizable(False, False)
 
-        # Keep a copy of the original puzzle
-        self.original_board = [row[:] for row in SAMPLE_PUZZLE]
+        # Load the built-in puzzle library
+        try:
+            self.puzzles = load_puzzles()
+        except (FileNotFoundError, ValueError) as error:
+            messagebox.showerror("Puzzle Library Error", str(error))
+            self.root.destroy()
+            return
 
-        # Store the Entry widgets
+        # Store available puzzles for the dropdown
+        self.puzzle_options = {}
+
+        for puzzle in self.puzzles:
+            self.puzzle_options[puzzle["name"]] = copy_puzzle(
+                puzzle["board"]
+            )
+
+        # Keep track of the original selected puzzle
+        self.original_board = None
+        self.current_puzzle_name = ""
+
+        # Store Sudoku Entry widgets
         self.entries = [
             [None for _ in range(9)]
             for _ in range(9)
         ]
 
         self.create_widgets()
-        self.load_puzzle(self.original_board)
+
+        # Load the first available puzzle
+        if self.puzzles:
+            first_puzzle = self.puzzles[0]["name"]
+            self.puzzle_selector.set(first_puzzle)
+            self.select_puzzle()
 
     def create_widgets(self):
 
@@ -46,22 +56,55 @@ class SudokuGUI:
         title = tk.Label(
             self.root,
             text="SUDOKU SOLVER",
-            font=("Arial", 22, "bold")
+            font=("Arial", 24, "bold")
         )
         title.pack(pady=(20, 5))
 
         subtitle = tk.Label(
             self.root,
-            text="Complete the puzzle or let the solver do it for you.",
+            text="Select a puzzle, enter your own, or let the solver solve it.",
             font=("Arial", 10)
         )
         subtitle.pack(pady=(0, 15))
 
-        # Main Sudoku board container
-        self.board_frame = tk.Frame(self.root)
-        self.board_frame.pack(pady=10)
+        # Puzzle selection section
+        selection_frame = tk.Frame(self.root)
+        selection_frame.pack(pady=10)
 
-        # Create the nine 3x3 boxes
+        tk.Label(
+            selection_frame,
+            text="Select Puzzle:",
+            font=("Arial", 11, "bold")
+        ).grid(row=0, column=0, padx=5)
+
+        self.puzzle_selector = ttk.Combobox(
+            selection_frame,
+            values=list(self.puzzle_options.keys()),
+            state="readonly",
+            width=22,
+            font=("Arial", 10)
+        )
+        self.puzzle_selector.grid(row=0, column=1, padx=5)
+
+        self.puzzle_selector.bind(
+            "<<ComboboxSelected>>",
+            self.select_puzzle
+        )
+
+        # Upload puzzle button
+        upload_button = tk.Button(
+            selection_frame,
+            text="Upload Puzzle",
+            font=("Arial", 10, "bold"),
+            command=self.upload_puzzle
+        )
+        upload_button.grid(row=0, column=2, padx=5)
+
+        # Sudoku board container
+        self.board_frame = tk.Frame(self.root)
+        self.board_frame.pack(pady=20)
+
+        # Create nine 3x3 boxes
         for box_row in range(3):
             for box_col in range(3):
 
@@ -78,7 +121,7 @@ class SudokuGUI:
                     pady=1
                 )
 
-                # Create the nine cells inside each box
+                # Create nine cells inside each box
                 for cell_row in range(3):
                     for cell_col in range(3):
 
@@ -110,7 +153,7 @@ class SudokuGUI:
 
                         self.entries[row][col] = entry
 
-        # Button container
+        # Main action buttons
         button_frame = tk.Frame(self.root)
         button_frame.pack(pady=20)
 
@@ -149,6 +192,16 @@ class SudokuGUI:
         )
         legend.pack(pady=5)
 
+        # Upload instructions
+        instructions = tk.Label(
+            self.root,
+            text="Upload format: 81 digits or 9 rows of 9 digits.\n"
+                 "Use 0 or . for empty cells.",
+            font=("Arial", 9),
+            fg="gray"
+        )
+        instructions.pack(pady=10)
+
     def validate_cell_input(self, value):
         """Allow only one digit from 1 to 9, or an empty cell."""
 
@@ -158,7 +211,7 @@ class SudokuGUI:
         return len(value) == 1 and value in "123456789"
 
     def load_puzzle(self, board):
-        """Display a puzzle on the GUI."""
+        """Display a Sudoku puzzle on the GUI."""
 
         for row in range(9):
             for col in range(9):
@@ -171,6 +224,7 @@ class SudokuGUI:
 
                 if number != 0:
                     entry.insert(0, str(number))
+
                     entry.config(
                         state="readonly",
                         readonlybackground="#e8eef7",
@@ -192,6 +246,7 @@ class SudokuGUI:
             current_row = []
 
             for col in range(9):
+
                 value = self.entries[row][col].get()
 
                 if value == "":
@@ -203,6 +258,84 @@ class SudokuGUI:
 
         return board
 
+    def select_puzzle(self, event=None):
+        """Load the puzzle selected from the dropdown."""
+
+        puzzle_name = self.puzzle_selector.get()
+
+        if puzzle_name not in self.puzzle_options:
+            return
+
+        board = self.puzzle_options[puzzle_name]
+
+        self.current_puzzle_name = puzzle_name
+        self.original_board = copy_puzzle(board)
+
+        self.load_puzzle(self.original_board)
+
+        self.status_label.config(
+            text=f"Status: Loaded {puzzle_name}",
+            fg="green"
+        )
+
+    def upload_puzzle(self):
+        """Allow the user to upload a Sudoku puzzle from a text file."""
+
+        file_path = filedialog.askopenfilename(
+            title="Upload Sudoku Puzzle",
+            filetypes=[
+                ("Text Files", "*.txt"),
+                ("Sudoku Files", "*.sdk"),
+                ("All Files", "*.*")
+            ]
+        )
+
+        if not file_path:
+            return
+
+        try:
+            # Read the uploaded file
+            with open(file_path, "r", encoding="utf-8") as file:
+                puzzle_text = file.read()
+
+            # Convert the text into a 9x9 Sudoku board
+            board = parse_puzzle_text(puzzle_text)
+
+            # Create a name for the uploaded puzzle
+            puzzle_name = f"Uploaded: {Path(file_path).name}"
+
+            # Add the uploaded puzzle to the available options
+            self.puzzle_options[puzzle_name] = copy_puzzle(board)
+
+            self.puzzle_selector["values"] = list(
+                self.puzzle_options.keys()
+            )
+
+            # Automatically select the uploaded puzzle
+            self.puzzle_selector.set(puzzle_name)
+
+            self.current_puzzle_name = puzzle_name
+            self.original_board = copy_puzzle(board)
+
+            self.load_puzzle(self.original_board)
+
+            self.status_label.config(
+                text="Status: Custom puzzle uploaded successfully!",
+                fg="green"
+            )
+
+            messagebox.showinfo(
+                "Upload Successful",
+                "Your Sudoku puzzle has been uploaded successfully!"
+            )
+
+        except (OSError, UnicodeError, ValueError, TypeError) as error:
+
+            messagebox.showerror(
+                "Upload Error",
+                f"Unable to upload puzzle:\n\n{error}"
+            )
+
     def solve_puzzle(self):
         """Validate and solve the current Sudoku puzzle."""
 
@@ -210,6 +343,7 @@ class SudokuGUI:
 
         # Check for contradictory clues
         if has_contradictory_clues(board):
+
             self.status_label.config(
                 text="Status: Invalid Sudoku puzzle!",
                 fg="red"
@@ -222,7 +356,7 @@ class SudokuGUI:
             return
 
         # Make a copy because the solver modifies the board
-        solved_board = [row[:] for row in board]
+        solved_board = copy_puzzle(board)
 
         # Call the recursive backtracking solver
         if solve_sudoku(solved_board):
@@ -232,8 +366,8 @@ class SudokuGUI:
                 for col in range(9):
 
                     entry = self.entries[row][col]
-                    entry.config(state="normal")
 
+                    entry.config(state="normal")
                     entry.delete(0, tk.END)
                     entry.insert(0, str(solved_board[row][col]))
 
@@ -256,6 +390,7 @@ class SudokuGUI:
             )
 
         else:
+
             self.status_label.config(
                 text="Status: No solution exists!",
                 fg="red"
@@ -267,7 +402,10 @@ class SudokuGUI:
             )
 
     def reset_puzzle(self):
-        """Restore the original sample puzzle."""
+        """Restore the currently selected or uploaded puzzle."""
+
+        if self.original_board is None:
+            return
 
         self.load_puzzle(self.original_board)
 
@@ -278,10 +416,13 @@ class SudokuGUI:
 
 
 def main():
+    """Launch the Sudoku Solver application."""
+
     root = tk.Tk()
-    app = SudokuGUI(root)
+    SudokuGUI(root)
     root.mainloop()
 
 
 if __name__ == "__main__":
     main()
+

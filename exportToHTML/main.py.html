@@ -1,0 +1,84 @@
+<html>
+<head>
+<title>main.py</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #5f826b; font-style: italic;}
+.s1 { color: #bcbec4;}
+.s2 { color: #cf8e6d;}
+.s3 { color: #bcbec4;}
+.s4 { color: #6aab73;}
+.s5 { color: #2aacb8;}
+</style>
+</head>
+<body bgcolor="#191a1c">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+main.py</font>
+</center></td></tr></table>
+<pre><span class="s0">&quot;&quot;&quot;Application entry point for the Sudoku Solver.&quot;&quot;&quot;</span>
+
+<span class="s2">from </span><span class="s1">puzzle_manager </span><span class="s2">import </span><span class="s1">load_puzzles</span><span class="s3">, </span><span class="s1">get_puzzle</span>
+<span class="s2">from </span><span class="s1">validator </span><span class="s2">import </span><span class="s1">has_contradictory_clues</span><span class="s3">, </span><span class="s1">is_complete_and_valid</span>
+<span class="s2">from </span><span class="s1">solver </span><span class="s2">import </span><span class="s1">solve_sudoku</span>
+
+
+<span class="s2">def </span><span class="s1">display_board</span><span class="s3">(</span><span class="s1">board</span><span class="s3">):</span>
+    <span class="s0">&quot;&quot;&quot;Display a Sudoku board in the terminal.&quot;&quot;&quot;</span>
+    <span class="s2">for </span><span class="s1">row </span><span class="s2">in </span><span class="s1">board</span><span class="s3">:</span>
+        <span class="s1">print</span><span class="s3">(</span><span class="s4">&quot; &quot;</span><span class="s3">.</span><span class="s1">join</span><span class="s3">(</span><span class="s1">str</span><span class="s3">(</span><span class="s1">number</span><span class="s3">) </span><span class="s2">if </span><span class="s1">number </span><span class="s3">!= </span><span class="s5">0 </span><span class="s2">else </span><span class="s4">&quot;.&quot; </span><span class="s2">for </span><span class="s1">number </span><span class="s2">in </span><span class="s1">row</span><span class="s3">))</span>
+
+
+<span class="s2">def </span><span class="s1">main</span><span class="s3">():</span>
+    <span class="s0">&quot;&quot;&quot;Load, validate, and solve a selected Sudoku puzzle.&quot;&quot;&quot;</span>
+
+    <span class="s1">puzzles </span><span class="s3">= </span><span class="s1">load_puzzles</span><span class="s3">()</span>
+
+    <span class="s2">if not </span><span class="s1">puzzles</span><span class="s3">:</span>
+        <span class="s1">print</span><span class="s3">(</span><span class="s4">&quot;No puzzles available.&quot;</span><span class="s3">)</span>
+        <span class="s2">return</span>
+
+    <span class="s1">print</span><span class="s3">(</span><span class="s4">&quot;Available Sudoku Puzzles:&quot;</span><span class="s3">)</span>
+    <span class="s2">for </span><span class="s1">puzzle </span><span class="s2">in </span><span class="s1">puzzles</span><span class="s3">:</span>
+        <span class="s1">print</span><span class="s3">(</span><span class="s4">f&quot;</span><span class="s2">{</span><span class="s1">puzzle</span><span class="s3">[</span><span class="s4">'id'</span><span class="s3">]</span><span class="s2">}</span><span class="s4">: </span><span class="s2">{</span><span class="s1">puzzle</span><span class="s3">[</span><span class="s4">'name'</span><span class="s3">]</span><span class="s2">}</span><span class="s4">&quot;</span><span class="s3">)</span>
+
+    <span class="s2">try</span><span class="s3">:</span>
+        <span class="s1">puzzle_id </span><span class="s3">= </span><span class="s1">int</span><span class="s3">(</span><span class="s1">input</span><span class="s3">(</span><span class="s4">&quot;</span><span class="s2">\n</span><span class="s4">Enter puzzle ID: &quot;</span><span class="s3">))</span>
+    <span class="s2">except </span><span class="s1">ValueError</span><span class="s3">:</span>
+        <span class="s1">print</span><span class="s3">(</span><span class="s4">&quot;Invalid input. Please enter a number.&quot;</span><span class="s3">)</span>
+        <span class="s2">return</span>
+
+    <span class="s2">try</span><span class="s3">:</span>
+        <span class="s1">selected_puzzle </span><span class="s3">= </span><span class="s1">get_puzzle</span><span class="s3">(</span><span class="s1">puzzles</span><span class="s3">, </span><span class="s1">puzzle_id</span><span class="s3">)</span>
+    <span class="s2">except </span><span class="s1">KeyError</span><span class="s3">:</span>
+        <span class="s1">print</span><span class="s3">(</span><span class="s4">&quot;Puzzle not found.&quot;</span><span class="s3">)</span>
+        <span class="s2">return</span>
+
+    <span class="s1">board </span><span class="s3">= </span><span class="s1">selected_puzzle</span><span class="s3">[</span><span class="s4">&quot;board&quot;</span><span class="s3">]</span>
+
+    <span class="s1">print</span><span class="s3">(</span><span class="s4">f&quot;</span><span class="s2">\n</span><span class="s4">Selected: </span><span class="s2">{</span><span class="s1">selected_puzzle</span><span class="s3">[</span><span class="s4">'name'</span><span class="s3">]</span><span class="s2">}</span><span class="s4">&quot;</span><span class="s3">)</span>
+    <span class="s1">print</span><span class="s3">(</span><span class="s4">&quot;</span><span class="s2">\n</span><span class="s4">Original Puzzle:&quot;</span><span class="s3">)</span>
+    <span class="s1">display_board</span><span class="s3">(</span><span class="s1">board</span><span class="s3">)</span>
+
+    <span class="s2">if </span><span class="s1">has_contradictory_clues</span><span class="s3">(</span><span class="s1">board</span><span class="s3">):</span>
+        <span class="s1">print</span><span class="s3">(</span><span class="s4">&quot;</span><span class="s2">\n</span><span class="s4">Invalid puzzle: contradictory clues detected.&quot;</span><span class="s3">)</span>
+        <span class="s2">return</span>
+
+    <span class="s1">print</span><span class="s3">(</span><span class="s4">&quot;</span><span class="s2">\n</span><span class="s4">Solving puzzle...&quot;</span><span class="s3">)</span>
+
+    <span class="s2">if </span><span class="s1">solve_sudoku</span><span class="s3">(</span><span class="s1">board</span><span class="s3">):</span>
+        <span class="s2">if </span><span class="s1">is_complete_and_valid</span><span class="s3">(</span><span class="s1">board</span><span class="s3">):</span>
+            <span class="s1">print</span><span class="s3">(</span><span class="s4">&quot;</span><span class="s2">\n</span><span class="s4">Solved Sudoku:&quot;</span><span class="s3">)</span>
+            <span class="s1">display_board</span><span class="s3">(</span><span class="s1">board</span><span class="s3">)</span>
+            <span class="s1">print</span><span class="s3">(</span><span class="s4">&quot;</span><span class="s2">\n</span><span class="s4">Puzzle solved successfully!&quot;</span><span class="s3">)</span>
+        <span class="s2">else</span><span class="s3">:</span>
+            <span class="s1">print</span><span class="s3">(</span><span class="s4">&quot;</span><span class="s2">\n</span><span class="s4">The resulting board is not valid.&quot;</span><span class="s3">)</span>
+    <span class="s2">else</span><span class="s3">:</span>
+        <span class="s1">print</span><span class="s3">(</span><span class="s4">&quot;</span><span class="s2">\n</span><span class="s4">No solution exists for this puzzle.&quot;</span><span class="s3">)</span>
+
+
+<span class="s2">if </span><span class="s1">__name__ </span><span class="s3">== </span><span class="s4">&quot;__main__&quot;</span><span class="s3">:</span>
+    <span class="s1">main</span><span class="s3">()</span></pre>
+</body>
+</html>

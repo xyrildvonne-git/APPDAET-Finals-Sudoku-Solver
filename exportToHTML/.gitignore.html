@@ -1,0 +1,238 @@
+<html>
+<head>
+<title>.gitignore</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #7a7e85;}
+.s1 { color: #bcbec4;}
+</style>
+</head>
+<body bgcolor="#191a1c">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+.gitignore</font>
+</center></td></tr></table>
+<pre><span class="s0"># Byte-compiled / optimized / DLL files</span>
+<span class="s1">__pycache__/</span>
+<span class="s1">*.py[codz]</span>
+<span class="s1">*$py.class</span>
+
+<span class="s0"># C extensions</span>
+<span class="s1">*.so</span>
+
+<span class="s0"># Distribution / packaging</span>
+<span class="s1">.Python</span>
+<span class="s1">build/</span>
+<span class="s1">develop-eggs/</span>
+<span class="s1">dist/</span>
+<span class="s1">downloads/</span>
+<span class="s1">eggs/</span>
+<span class="s1">.eggs/</span>
+<span class="s1">lib/</span>
+<span class="s1">lib64/</span>
+<span class="s1">parts/</span>
+<span class="s1">sdist/</span>
+<span class="s1">var/</span>
+<span class="s1">wheels/</span>
+<span class="s1">share/python-wheels/</span>
+<span class="s1">*.egg-info/</span>
+<span class="s1">.installed.cfg</span>
+<span class="s1">*.egg</span>
+<span class="s1">MANIFEST</span>
+
+<span class="s0"># PyInstaller</span>
+<span class="s0">#   Usually these files are written by a python script from a template</span>
+<span class="s0">#   before PyInstaller builds the exe, so as to inject date/other infos into it.</span>
+<span class="s1">*.manifest</span>
+<span class="s1">*.spec</span>
+
+<span class="s0"># Installer logs</span>
+<span class="s1">pip-log.txt</span>
+<span class="s1">pip-delete-this-directory.txt</span>
+
+<span class="s0"># Unit test / coverage reports</span>
+<span class="s1">htmlcov/</span>
+<span class="s1">.tox/</span>
+<span class="s1">.nox/</span>
+<span class="s1">.coverage</span>
+<span class="s1">.coverage.*</span>
+<span class="s1">.cache</span>
+<span class="s1">nosetests.xml</span>
+<span class="s1">coverage.xml</span>
+<span class="s1">*.cover</span>
+<span class="s1">*.py.cover</span>
+<span class="s1">*.lcov</span>
+<span class="s1">.hypothesis/</span>
+<span class="s1">.pytest_cache/</span>
+<span class="s1">cover/</span>
+
+<span class="s0"># Translations</span>
+<span class="s1">*.mo</span>
+<span class="s1">*.pot</span>
+
+<span class="s0"># Django stuff:</span>
+<span class="s1">*.log</span>
+<span class="s1">local_settings.py</span>
+<span class="s1">db.sqlite3</span>
+<span class="s1">db.sqlite3-journal</span>
+
+<span class="s0"># Flask stuff:</span>
+<span class="s1">instance/</span>
+<span class="s1">.webassets-cache</span>
+
+<span class="s0"># Scrapy stuff:</span>
+<span class="s1">.scrapy</span>
+
+<span class="s0"># Sphinx documentation</span>
+<span class="s1">docs/_build/</span>
+
+<span class="s0"># PyBuilder</span>
+<span class="s1">.pybuilder/</span>
+<span class="s1">target/</span>
+
+<span class="s0"># Jupyter Notebook</span>
+<span class="s1">.ipynb_checkpoints</span>
+
+<span class="s0"># IPython</span>
+<span class="s1">profile_default/</span>
+<span class="s1">ipython_config.py</span>
+
+<span class="s0"># pyenv</span>
+<span class="s0">#   For a library or package, you might want to ignore these files since the code is</span>
+<span class="s0">#   intended to run in multiple environments; otherwise, check them in:</span>
+<span class="s0"># .python-version</span>
+
+<span class="s0"># pipenv</span>
+<span class="s0">#   According to pypa/pipenv#598, it is recommended to include Pipfile.lock in version control.</span>
+<span class="s0">#   However, in case of collaboration, if having platform-specific dependencies or dependencies</span>
+<span class="s0">#   having no cross-platform support, pipenv may install dependencies that don't work, or not</span>
+<span class="s0">#   install all needed dependencies.</span>
+<span class="s0"># Pipfile.lock</span>
+
+<span class="s0"># uv</span>
+<span class="s0">#   Similar to Pipfile.lock, it is generally recommended to include uv.lock in version control.</span>
+<span class="s0">#   This is especially recommended for binary packages to ensure reproducibility, and is more</span>
+<span class="s0">#   commonly ignored for libraries.</span>
+<span class="s0"># uv.lock</span>
+
+<span class="s0"># poetry</span>
+<span class="s0">#   Similar to Pipfile.lock, it is generally recommended to include poetry.lock in version control.</span>
+<span class="s0">#   This is especially recommended for binary packages to ensure reproducibility, and is more</span>
+<span class="s0">#   commonly ignored for libraries.</span>
+<span class="s0">#   https://python-poetry.org/docs/basic-usage/#commit-your-poetrylock-file-to-version-control</span>
+<span class="s0"># poetry.lock</span>
+<span class="s0"># poetry.toml</span>
+
+<span class="s0"># pdm</span>
+<span class="s0">#   Similar to Pipfile.lock, it is generally recommended to include pdm.lock in version control.</span>
+<span class="s0">#   pdm recommends including project-wide configuration in pdm.toml, but excluding .pdm-python.</span>
+<span class="s0">#   https://pdm-project.org/en/latest/usage/project/#working-with-version-control</span>
+<span class="s0"># pdm.lock</span>
+<span class="s0"># pdm.toml</span>
+<span class="s1">.pdm-python</span>
+<span class="s1">.pdm-build/</span>
+
+<span class="s0"># pixi</span>
+<span class="s0">#   Similar to Pipfile.lock, it is generally recommended to include pixi.lock in version control.</span>
+<span class="s0"># pixi.lock</span>
+<span class="s0">#   Pixi creates a virtual environment in the .pixi directory, just like venv module creates one</span>
+<span class="s0">#   in the .venv directory. It is recommended not to include this directory in version control.</span>
+<span class="s1">.pixi/*</span>
+<span class="s1">!.pixi/config.toml</span>
+
+<span class="s0"># PEP 582; used by e.g. github.com/David-OConnor/pyflow and github.com/pdm-project/pdm</span>
+<span class="s1">__pypackages__/</span>
+
+<span class="s0"># Celery stuff</span>
+<span class="s1">celerybeat-schedule*</span>
+<span class="s1">celerybeat.pid</span>
+
+<span class="s0"># Redis</span>
+<span class="s1">*.rdb</span>
+<span class="s1">*.aof</span>
+<span class="s1">*.pid</span>
+
+<span class="s0"># RabbitMQ</span>
+<span class="s1">mnesia/</span>
+<span class="s1">rabbitmq/</span>
+<span class="s1">rabbitmq-data/</span>
+
+<span class="s0"># ActiveMQ</span>
+<span class="s1">activemq-data/</span>
+
+<span class="s0"># SageMath parsed files</span>
+<span class="s1">*.sage.py</span>
+
+<span class="s0"># Environments</span>
+<span class="s1">.env</span>
+<span class="s1">.envrc</span>
+<span class="s1">.venv</span>
+<span class="s1">env/</span>
+<span class="s1">venv/</span>
+<span class="s1">ENV/</span>
+<span class="s1">env.bak/</span>
+<span class="s1">venv.bak/</span>
+
+<span class="s0"># Spyder project settings</span>
+<span class="s1">.spyderproject</span>
+<span class="s1">.spyproject</span>
+
+<span class="s0"># Rope project settings</span>
+<span class="s1">.ropeproject</span>
+
+<span class="s0"># mkdocs/Zensical documentation</span>
+<span class="s1">/site</span>
+
+<span class="s0"># mypy</span>
+<span class="s1">.mypy_cache/</span>
+<span class="s1">.dmypy.json</span>
+<span class="s1">dmypy.json</span>
+
+<span class="s0"># Pyre type checker</span>
+<span class="s1">.pyre/</span>
+
+<span class="s0"># pytype static type analyzer</span>
+<span class="s1">.pytype/</span>
+
+<span class="s0"># Cython debug symbols</span>
+<span class="s1">cython_debug/</span>
+
+<span class="s0"># PyCharm</span>
+<span class="s0">#   JetBrains specific template is maintained in a separate JetBrains.gitignore that can</span>
+<span class="s0">#   be found at https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore</span>
+<span class="s0">#   and can be added to the global gitignore or merged into this file.  For a more nuclear</span>
+<span class="s0">#   option (not recommended) you can uncomment the following to ignore the entire idea folder.</span>
+<span class="s0"># .idea/</span>
+
+<span class="s0"># Abstra</span>
+<span class="s0">#   Abstra is an AI-powered process automation framework.</span>
+<span class="s0">#   Ignore directories containing user credentials, local state, and settings.</span>
+<span class="s0">#   Learn more at https://abstra.io/docs</span>
+<span class="s1">.abstra/</span>
+
+<span class="s0"># Visual Studio Code</span>
+<span class="s0">#   Visual Studio Code specific template is maintained in a separate VisualStudioCode.gitignore that</span>
+<span class="s0">#   can be found at https://github.com/github/gitignore/blob/main/Global/VisualStudioCode.gitignore</span>
+<span class="s0">#   and can be added to the global gitignore or merged into this file. However, if you prefer, you</span>
+<span class="s0">#   could uncomment the following to ignore the entire vscode folder</span>
+<span class="s0"># .vscode/</span>
+<span class="s0"># Temporary file for partial code execution</span>
+<span class="s1">tempCodeRunnerFile.py</span>
+
+<span class="s0"># Ruff stuff:</span>
+<span class="s1">.ruff_cache/</span>
+
+<span class="s0"># PyPI configuration file</span>
+<span class="s1">.pypirc</span>
+
+<span class="s0"># Marimo</span>
+<span class="s1">marimo/_static/</span>
+<span class="s1">marimo/_lsp/</span>
+<span class="s1">__marimo__/</span>
+
+<span class="s0"># Streamlit</span>
+<span class="s1">.streamlit/secrets.toml</span>
+</pre>
+</body>
+</html>

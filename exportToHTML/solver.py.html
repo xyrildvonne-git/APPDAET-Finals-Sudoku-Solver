@@ -1,0 +1,155 @@
+<html>
+<head>
+<title>solver.py</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #5f826b; font-style: italic;}
+.s2 { color: #7a7e85;}
+.s3 { color: #bcbec4;}
+.s4 { color: #2aacb8;}
+.s5 { color: #cf8e6d;}
+</style>
+</head>
+<body bgcolor="#191a1c">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+solver.py</font>
+</center></td></tr></table>
+<pre>
+<span class="s1">&quot;&quot;&quot;Student-implemented Sudoku solver using recursive backtracking. 
+ 
+Required functions: 
+- find_empty_cell(board) 
+- find_best_empty_cell(board) 
+- solve_sudoku(board) 
+ 
+The solver uses the Minimum Remaining Values (MRV) heuristic 
+to select the next empty cell with the fewest valid candidates. 
+&quot;&quot;&quot;</span>
+
+<span class="s2"># Sudoku board constants</span>
+<span class="s0">BOARD_SIZE </span><span class="s3">= </span><span class="s4">9</span>
+<span class="s0">BOX_SIZE </span><span class="s3">= </span><span class="s4">3</span>
+<span class="s0">EMPTY_CELL </span><span class="s3">= </span><span class="s4">0</span>
+
+
+<span class="s5">def </span><span class="s0">is_candidate_valid</span><span class="s3">(</span><span class="s0">board</span><span class="s3">, </span><span class="s0">row</span><span class="s3">, </span><span class="s0">col</span><span class="s3">, </span><span class="s0">num</span><span class="s3">):</span>
+    <span class="s1">&quot;&quot;&quot; 
+    Checks whether a number can be placed in a specific cell. 
+    &quot;&quot;&quot;</span>
+
+    <span class="s2"># Check row</span>
+    <span class="s5">for </span><span class="s0">c </span><span class="s5">in </span><span class="s0">range</span><span class="s3">(</span><span class="s0">BOARD_SIZE</span><span class="s3">):</span>
+        <span class="s5">if </span><span class="s0">board</span><span class="s3">[</span><span class="s0">row</span><span class="s3">][</span><span class="s0">c</span><span class="s3">] == </span><span class="s0">num</span><span class="s3">:</span>
+            <span class="s5">return False</span>
+
+    <span class="s2"># Check column</span>
+    <span class="s5">for </span><span class="s0">r </span><span class="s5">in </span><span class="s0">range</span><span class="s3">(</span><span class="s0">BOARD_SIZE</span><span class="s3">):</span>
+        <span class="s5">if </span><span class="s0">board</span><span class="s3">[</span><span class="s0">r</span><span class="s3">][</span><span class="s0">col</span><span class="s3">] == </span><span class="s0">num</span><span class="s3">:</span>
+            <span class="s5">return False</span>
+
+    <span class="s2"># Check 3x3 box</span>
+    <span class="s0">box_start_row </span><span class="s3">= (</span><span class="s0">row </span><span class="s3">// </span><span class="s0">BOX_SIZE</span><span class="s3">) * </span><span class="s0">BOX_SIZE</span>
+    <span class="s0">box_start_col </span><span class="s3">= (</span><span class="s0">col </span><span class="s3">// </span><span class="s0">BOX_SIZE</span><span class="s3">) * </span><span class="s0">BOX_SIZE</span>
+
+    <span class="s5">for </span><span class="s0">r </span><span class="s5">in </span><span class="s0">range</span><span class="s3">(</span><span class="s0">box_start_row</span><span class="s3">, </span><span class="s0">box_start_row </span><span class="s3">+ </span><span class="s0">BOX_SIZE</span><span class="s3">):</span>
+        <span class="s5">for </span><span class="s0">c </span><span class="s5">in </span><span class="s0">range</span><span class="s3">(</span><span class="s0">box_start_col</span><span class="s3">, </span><span class="s0">box_start_col </span><span class="s3">+ </span><span class="s0">BOX_SIZE</span><span class="s3">):</span>
+            <span class="s5">if </span><span class="s0">board</span><span class="s3">[</span><span class="s0">r</span><span class="s3">][</span><span class="s0">c</span><span class="s3">] == </span><span class="s0">num</span><span class="s3">:</span>
+                <span class="s5">return False</span>
+
+    <span class="s5">return True</span>
+
+
+<span class="s5">def </span><span class="s0">find_empty_cell</span><span class="s3">(</span><span class="s0">board</span><span class="s3">):</span>
+    <span class="s1">&quot;&quot;&quot; 
+    Finds the next empty cell in the Sudoku board. 
+ 
+    Returns: 
+        tuple: (row, col) if an empty cell is found 
+        None: If no empty cells remain 
+    &quot;&quot;&quot;</span>
+
+    <span class="s5">for </span><span class="s0">row </span><span class="s5">in </span><span class="s0">range</span><span class="s3">(</span><span class="s0">BOARD_SIZE</span><span class="s3">):</span>
+        <span class="s5">for </span><span class="s0">col </span><span class="s5">in </span><span class="s0">range</span><span class="s3">(</span><span class="s0">BOARD_SIZE</span><span class="s3">):</span>
+            <span class="s5">if </span><span class="s0">board</span><span class="s3">[</span><span class="s0">row</span><span class="s3">][</span><span class="s0">col</span><span class="s3">] == </span><span class="s0">EMPTY_CELL</span><span class="s3">:</span>
+                <span class="s5">return </span><span class="s0">row</span><span class="s3">, </span><span class="s0">col</span>
+
+    <span class="s5">return None</span>
+
+
+<span class="s5">def </span><span class="s0">find_best_empty_cell</span><span class="s3">(</span><span class="s0">board</span><span class="s3">):</span>
+    <span class="s1">&quot;&quot;&quot; 
+    Finds the empty cell with the fewest valid candidates (MRV). 
+ 
+    Returns: 
+        tuple: (row, col, candidates) if an empty cell is found 
+        None: If no empty cells remain 
+    &quot;&quot;&quot;</span>
+
+    <span class="s0">best_cell </span><span class="s3">= </span><span class="s5">None</span>
+    <span class="s0">best_candidates </span><span class="s3">= </span><span class="s5">None</span>
+
+    <span class="s5">for </span><span class="s0">row </span><span class="s5">in </span><span class="s0">range</span><span class="s3">(</span><span class="s0">BOARD_SIZE</span><span class="s3">):</span>
+        <span class="s5">for </span><span class="s0">col </span><span class="s5">in </span><span class="s0">range</span><span class="s3">(</span><span class="s0">BOARD_SIZE</span><span class="s3">):</span>
+
+            <span class="s5">if </span><span class="s0">board</span><span class="s3">[</span><span class="s0">row</span><span class="s3">][</span><span class="s0">col</span><span class="s3">] == </span><span class="s0">EMPTY_CELL</span><span class="s3">:</span>
+
+                <span class="s0">candidates </span><span class="s3">= [</span>
+                    <span class="s0">num </span><span class="s5">for </span><span class="s0">num </span><span class="s5">in </span><span class="s0">range</span><span class="s3">(</span><span class="s4">1</span><span class="s3">, </span><span class="s0">BOARD_SIZE </span><span class="s3">+ </span><span class="s4">1</span><span class="s3">)</span>
+                    <span class="s5">if </span><span class="s0">is_candidate_valid</span><span class="s3">(</span><span class="s0">board</span><span class="s3">, </span><span class="s0">row</span><span class="s3">, </span><span class="s0">col</span><span class="s3">, </span><span class="s0">num</span><span class="s3">)</span>
+                <span class="s3">]</span>
+
+                <span class="s5">if </span><span class="s0">best_candidates </span><span class="s5">is None or </span><span class="s0">len</span><span class="s3">(</span><span class="s0">candidates</span><span class="s3">) &lt; </span><span class="s0">len</span><span class="s3">(</span><span class="s0">best_candidates</span><span class="s3">):</span>
+                    <span class="s0">best_cell </span><span class="s3">= (</span><span class="s0">row</span><span class="s3">, </span><span class="s0">col</span><span class="s3">)</span>
+                    <span class="s0">best_candidates </span><span class="s3">= </span><span class="s0">candidates</span>
+
+                <span class="s2"># Stop early if a cell has no valid candidates</span>
+                <span class="s5">if </span><span class="s0">len</span><span class="s3">(</span><span class="s0">candidates</span><span class="s3">) == </span><span class="s4">0</span><span class="s3">:</span>
+                    <span class="s5">return </span><span class="s0">row</span><span class="s3">, </span><span class="s0">col</span><span class="s3">, []</span>
+
+    <span class="s5">if </span><span class="s0">best_cell </span><span class="s5">is None</span><span class="s3">:</span>
+        <span class="s5">return None</span>
+
+    <span class="s5">return </span><span class="s0">best_cell</span><span class="s3">[</span><span class="s4">0</span><span class="s3">], </span><span class="s0">best_cell</span><span class="s3">[</span><span class="s4">1</span><span class="s3">], </span><span class="s0">best_candidates</span>
+
+
+<span class="s5">def </span><span class="s0">solve_sudoku</span><span class="s3">(</span><span class="s0">board</span><span class="s3">):</span>
+    <span class="s1">&quot;&quot;&quot; 
+    Solves a Sudoku puzzle using MRV and recursive backtracking. 
+ 
+    Returns: 
+        bool: True if the puzzle is solved, otherwise False 
+    &quot;&quot;&quot;</span>
+
+    <span class="s2"># Select the empty cell with the fewest valid candidates</span>
+    <span class="s0">selected_cell </span><span class="s3">= </span><span class="s0">find_best_empty_cell</span><span class="s3">(</span><span class="s0">board</span><span class="s3">)</span>
+
+    <span class="s2"># No empty cells left, so the puzzle is solved</span>
+    <span class="s5">if </span><span class="s0">selected_cell </span><span class="s5">is None</span><span class="s3">:</span>
+        <span class="s5">return True</span>
+
+    <span class="s0">row</span><span class="s3">, </span><span class="s0">col</span><span class="s3">, </span><span class="s0">candidates </span><span class="s3">= </span><span class="s0">selected_cell</span>
+
+    <span class="s2"># No valid candidates: trigger backtracking</span>
+    <span class="s5">if not </span><span class="s0">candidates</span><span class="s3">:</span>
+        <span class="s5">return False</span>
+
+    <span class="s2"># Try each valid candidate</span>
+    <span class="s5">for </span><span class="s0">num </span><span class="s5">in </span><span class="s0">candidates</span><span class="s3">:</span>
+
+        <span class="s2"># Place the number</span>
+        <span class="s0">board</span><span class="s3">[</span><span class="s0">row</span><span class="s3">][</span><span class="s0">col</span><span class="s3">] = </span><span class="s0">num</span>
+
+        <span class="s2"># Recursively solve the remaining puzzle</span>
+        <span class="s5">if </span><span class="s0">solve_sudoku</span><span class="s3">(</span><span class="s0">board</span><span class="s3">):</span>
+            <span class="s5">return True</span>
+
+        <span class="s2"># Undo the placement if it leads to a dead end</span>
+        <span class="s0">board</span><span class="s3">[</span><span class="s0">row</span><span class="s3">][</span><span class="s0">col</span><span class="s3">] = </span><span class="s0">EMPTY_CELL</span>
+
+    <span class="s5">return False</span>
+</pre>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<html>
+<head>
+<title>validator.py</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #bcbec4;}
+.s2 { color: #2aacb8;}
+.s3 { color: #cf8e6d;}
+.s4 { color: #5f826b; font-style: italic;}
+</style>
+</head>
+<body bgcolor="#191a1c">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+validator.py</font>
+</center></td></tr></table>
+<pre><span class="s0">BOARD_SIZE </span><span class="s1">= </span><span class="s2">9</span>
+<span class="s0">BOX_SIZE </span><span class="s1">= </span><span class="s2">3</span>
+<span class="s0">EMPTY_CELL </span><span class="s1">= </span><span class="s2">0</span>
+
+
+<span class="s3">def </span><span class="s0">is_valid_placement</span><span class="s1">(</span><span class="s0">board</span><span class="s1">, </span><span class="s0">row</span><span class="s1">, </span><span class="s0">col</span><span class="s1">, </span><span class="s0">number</span><span class="s1">):</span>
+    <span class="s4">&quot;&quot;&quot;Check whether a number can be placed in a cell.&quot;&quot;&quot;</span>
+
+    <span class="s3">if not </span><span class="s1">(</span><span class="s2">0 </span><span class="s1">&lt;= </span><span class="s0">row </span><span class="s1">&lt; </span><span class="s0">BOARD_SIZE </span><span class="s3">and </span><span class="s2">0 </span><span class="s1">&lt;= </span><span class="s0">col </span><span class="s1">&lt; </span><span class="s0">BOARD_SIZE</span><span class="s1">):</span>
+        <span class="s3">return False</span>
+
+    <span class="s3">if not </span><span class="s1">(</span><span class="s2">1 </span><span class="s1">&lt;= </span><span class="s0">number </span><span class="s1">&lt;= </span><span class="s2">9</span><span class="s1">):</span>
+        <span class="s3">return False</span>
+
+    <span class="s3">for </span><span class="s0">c </span><span class="s3">in </span><span class="s0">range</span><span class="s1">(</span><span class="s0">BOARD_SIZE</span><span class="s1">):</span>
+        <span class="s3">if </span><span class="s0">c </span><span class="s1">!= </span><span class="s0">col </span><span class="s3">and </span><span class="s0">board</span><span class="s1">[</span><span class="s0">row</span><span class="s1">][</span><span class="s0">c</span><span class="s1">] == </span><span class="s0">number</span><span class="s1">:</span>
+            <span class="s3">return False</span>
+
+    <span class="s3">for </span><span class="s0">r </span><span class="s3">in </span><span class="s0">range</span><span class="s1">(</span><span class="s0">BOARD_SIZE</span><span class="s1">):</span>
+        <span class="s3">if </span><span class="s0">r </span><span class="s1">!= </span><span class="s0">row </span><span class="s3">and </span><span class="s0">board</span><span class="s1">[</span><span class="s0">r</span><span class="s1">][</span><span class="s0">col</span><span class="s1">] == </span><span class="s0">number</span><span class="s1">:</span>
+            <span class="s3">return False</span>
+
+    <span class="s0">start_row </span><span class="s1">= (</span><span class="s0">row </span><span class="s1">// </span><span class="s0">BOX_SIZE</span><span class="s1">) * </span><span class="s0">BOX_SIZE</span>
+    <span class="s0">start_col </span><span class="s1">= (</span><span class="s0">col </span><span class="s1">// </span><span class="s0">BOX_SIZE</span><span class="s1">) * </span><span class="s0">BOX_SIZE</span>
+
+    <span class="s3">for </span><span class="s0">r </span><span class="s3">in </span><span class="s0">range</span><span class="s1">(</span><span class="s0">start_row</span><span class="s1">, </span><span class="s0">start_row </span><span class="s1">+ </span><span class="s0">BOX_SIZE</span><span class="s1">):</span>
+        <span class="s3">for </span><span class="s0">c </span><span class="s3">in </span><span class="s0">range</span><span class="s1">(</span><span class="s0">start_col</span><span class="s1">, </span><span class="s0">start_col </span><span class="s1">+ </span><span class="s0">BOX_SIZE</span><span class="s1">):</span>
+            <span class="s3">if </span><span class="s1">(</span><span class="s0">r</span><span class="s1">, </span><span class="s0">c</span><span class="s1">) != (</span><span class="s0">row</span><span class="s1">, </span><span class="s0">col</span><span class="s1">) </span><span class="s3">and </span><span class="s0">board</span><span class="s1">[</span><span class="s0">r</span><span class="s1">][</span><span class="s0">c</span><span class="s1">] == </span><span class="s0">number</span><span class="s1">:</span>
+                <span class="s3">return False</span>
+
+    <span class="s3">return True</span>
+
+
+<span class="s3">def </span><span class="s0">has_contradictory_clues</span><span class="s1">(</span><span class="s0">board</span><span class="s1">):</span>
+    <span class="s4">&quot;&quot;&quot;Detect duplicate or invalid starting clues.&quot;&quot;&quot;</span>
+
+    <span class="s3">if </span><span class="s0">len</span><span class="s1">(</span><span class="s0">board</span><span class="s1">) != </span><span class="s2">9 </span><span class="s3">or </span><span class="s0">any</span><span class="s1">(</span><span class="s0">len</span><span class="s1">(</span><span class="s0">row</span><span class="s1">) != </span><span class="s2">9 </span><span class="s3">for </span><span class="s0">row </span><span class="s3">in </span><span class="s0">board</span><span class="s1">):</span>
+        <span class="s3">return True</span>
+
+    <span class="s3">for </span><span class="s0">row </span><span class="s3">in </span><span class="s0">range</span><span class="s1">(</span><span class="s2">9</span><span class="s1">):</span>
+        <span class="s3">for </span><span class="s0">col </span><span class="s3">in </span><span class="s0">range</span><span class="s1">(</span><span class="s2">9</span><span class="s1">):</span>
+            <span class="s0">number </span><span class="s1">= </span><span class="s0">board</span><span class="s1">[</span><span class="s0">row</span><span class="s1">][</span><span class="s0">col</span><span class="s1">]</span>
+
+            <span class="s3">if </span><span class="s0">number </span><span class="s1">== </span><span class="s0">EMPTY_CELL</span><span class="s1">:</span>
+                <span class="s3">continue</span>
+
+            <span class="s3">if not </span><span class="s0">isinstance</span><span class="s1">(</span><span class="s0">number</span><span class="s1">, </span><span class="s0">int</span><span class="s1">) </span><span class="s3">or not </span><span class="s1">(</span><span class="s2">1 </span><span class="s1">&lt;= </span><span class="s0">number </span><span class="s1">&lt;= </span><span class="s2">9</span><span class="s1">):</span>
+                <span class="s3">return True</span>
+
+            <span class="s3">if not </span><span class="s0">is_valid_placement</span><span class="s1">(</span><span class="s0">board</span><span class="s1">, </span><span class="s0">row</span><span class="s1">, </span><span class="s0">col</span><span class="s1">, </span><span class="s0">number</span><span class="s1">):</span>
+                <span class="s3">return True</span>
+
+    <span class="s3">return False</span>
+
+
+<span class="s3">def </span><span class="s0">is_complete_and_valid</span><span class="s1">(</span><span class="s0">board</span><span class="s1">):</span>
+    <span class="s4">&quot;&quot;&quot;Check whether the board is complete and valid.&quot;&quot;&quot;</span>
+
+    <span class="s3">if </span><span class="s0">has_contradictory_clues</span><span class="s1">(</span><span class="s0">board</span><span class="s1">):</span>
+        <span class="s3">return False</span>
+
+    <span class="s3">for </span><span class="s0">row </span><span class="s3">in </span><span class="s0">board</span><span class="s1">:</span>
+        <span class="s3">if </span><span class="s0">EMPTY_CELL </span><span class="s3">in </span><span class="s0">row</span><span class="s1">:</span>
+            <span class="s3">return False</span>
+
+    <span class="s3">return True</span></pre>
+</body>
+</html>
