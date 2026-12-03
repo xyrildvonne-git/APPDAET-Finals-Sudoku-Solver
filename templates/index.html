@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sudoku Solver</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; }
+        h1 { margin-bottom: 5px; }
+        #board { display: grid; grid-template-columns: repeat(3, auto);
+         gap: 4px; background: black; border: 3px solid black;
+         width: fit-content; margin: 20px auto; }
+        .box { display: grid; grid-template-columns: repeat(3, 44px); gap: 1px; background: gray; }
+        .cell { width: 44px; height: 44px; box-sizing: border-box; text-align: center;
+                font-size: 20px; font-weight: bold; border: none; background: white; }
+        .clue { background: #e8eef7; color: black; }
+        .solved { background: #e2f5e9; color: #187a3b; }
+        .active { background: #fff2a8; }
+        button { font-size: 16px; font-weight: bold; padding: 8px 20px; margin: 0 8px; }
+        #status { margin: 15px; font-size: 16px; color: green; }
+        .small { font-size: 13px; color: gray; }
+    </style>
+</head>
+<body>
+    <h1>SUDOKU SOLVER</h1>
+    <p>Select a puzzle, enter your own, or let the solver solve it.</p>
+
+    <label><b>Select Puzzle:</b></label>
+    <select id="selector" onchange="selectPuzzle()"></select>
+    <button onclick="document.getElementById('file').click()">Upload Puzzle</button>
+    <input type="file" id="file" accept=".txt,.sdk" style="display:none" onchange="uploadPuzzle()">
+
+    <div id="board"></div>
+
+    <div>
+        <button id="solveBtn" onclick="solvePuzzle()">Solve</button>
+        <button onclick="resetPuzzle()">Reset</button>
+    </div>
+
+    <p>Animation delay (ms):
+        <input type="range" id="speed" min="20" max="500" step="10" value="80">
+    </p>
+
+    <div id="status">Status: Ready</div>
+    <p class="small">Blue-gray: Original clues &nbsp;&nbsp; Green: Solved values</p>
+    <p class="small">Upload format: 81 digits or 9 rows of 9 digits.<br>Use 0 or . for empty cells.</p>
+
+    <script>
+        let puzzles = [];          // the built-in puzzles from Flask
+        let originalBoard = null;  // the puzzle currently loaded (used by Reset)
+        let running = false;       // true while the animation plays
+        let cancelToken = 0;       // changing this stops an old animation
+
+        const cells = [];          // cells[row][col] is an <input>
+
+        // ---------- Build the 9x9 board ----------
+        const boardDiv = document.getElementById("board");
+        for (let r = 0; r < 9; r++) cells.push([]);
+
+        for (let boxRow = 0; boxRow < 3; boxRow++) {
+            for (let boxCol = 0; boxCol < 3; boxCol++) {
+                const box = document.createElement("div");
+                box.className = "box";
+                for (let cr = 0; cr < 3; cr++) {
+                    for (let cc = 0; cc < 3; cc++) {
+                        const input = document.createElement("input");
+                        input.className = "cell";
+                        input.maxLength = 1;
+                        // allow only digits 1-9
+                        input.addEventListener("input", () => {
+                            input.value = input.value.replace(/[^1-9]/g, "");
+                        });
+                        cells[boxRow * 3 + cr][boxCol * 3 + cc] = input;
+                        box.appendChild(input);
+                    }
+                }
+                boardDiv.appendChild(box);
+            }
+        }
+
+        // ---------- Helper functions ----------
+        function setStatus(text, color) {
+            const status = document.getElementById("status");
+            status.textContent = "Status: " + text;
+            status.style.color = color;
+        }
+
+        function loadBoard(board) {
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const cell = cells[r][c];
+                    const number = board[r][c];
+                    cell.className = "cell";
+                    if (number !== 0) {
+                        cell.value = number;
+                        cell.readOnly = true;
+                        cell.classList.add("clue");
+                    } else {
+                        cell.value = "";
+                        cell.readOnly = false;
+                    }
+                }
+            }
+        }
+
+        function getBoard() {
+            return cells.map(row => row.map(cell => Number(cell.value) || 0));
+        }
+
+        function stopAnimation() {
+            cancelToken++;   // tells any running animation to quit
+            running = false;
+        }
+
+        // ---------- Puzzle selection ----------
+        async function init() {
+            const response = await fetch("/api/puzzles");
+            puzzles = await response.json();
+
+            const selector = document.getElementById("selector");
+            for (const puzzle of puzzles) {
+                selector.add(new Option(puzzle.name, puzzle.id));
+            }
+            selectPuzzle();
+        }
+
+        function selectPuzzle() {
+            stopAnimation();
+            const id = Number(document.getElementById("selector").value);
+            const puzzle = puzzles.find(p => p.id === id);
+            originalBoard = puzzle.board.map(row => row.slice());
+            loadBoard(originalBoard);
+            setStatus("Loaded " + puzzle.name, "green");
+        }
+
+        async function uploadPuzzle() {
+            stopAnimation();
+            const fileInput = document.getElementById("file");
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            const text = await file.text();
+            const response = await fetch("/api/parse", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({text: text})
+            });
+            const data = await response.json();
+            fileInput.value = "";   // lets you upload the same file again
+
+            if (data.error) {
+                setStatus("Unable to upload: " + data.error, "red");
+                return;
+            }
+            originalBoard = data.board;
+            loadBoard(originalBoard);
+            setStatus("Custom puzzle uploaded successfully!", "green");
+        }
+
+        // ---------- Solving ----------
+        async function solvePuzzle() {
+            if (running) return;
+
+            const board = getBoard();
+            const response = await fetch("/api/solve", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({board: board})
+            });
+            const data = await response.json();
+
+            if (data.status === "invalid") {
+                setStatus("Invalid Sudoku puzzle!", "red");
+                return;
+            }
+            if (data.status === "no_solution") {
+                setStatus("No solution exists!", "red");
+                return;
+            }
+
+            playSteps(board, data.steps);
+        }
+
+        // Replay the solver's recorded steps one by one
+        async function playSteps(board, steps) {
+            loadBoard(board);
+            running = true;
+            const myToken = ++cancelToken;
+            let activeCell = null;
+
+            for (let i = 0; i < steps.length; i++) {
+                if (myToken !== cancelToken) return;   // stopped by Reset or a new puzzle
+
+                const step = steps[i];
+                const cell = cells[step.row][step.col];
+                const label = "(step " + (i + 1) + "/" + steps.length + ")";
+
+                if (activeCell) activeCell.classList.remove("active");
+
+                if (step.action === "select") {
+                    cell.classList.add("active");
+                    activeCell = cell;
+                    setStatus("Checking row " + (step.row + 1) + ", column " + (step.col + 1) + " " + label, "blue");
+                } else if (step.action === "place") {
+                    cell.value = step.number;
+                    cell.classList.add("solved");
+                    setStatus("Placed " + step.number + " at row " + (step.row + 1) + ", column " + (step.col + 1) + " " + label, "green");
+                } else if (step.action === "backtrack") {
+                    cell.value = "";
+                    cell.classList.remove("solved");
+                    setStatus("Backtracking at row " + (step.row + 1) + ", column " + (step.col + 1) + " - removing " + step.number + " " + label, "red");
+                }
+
+                const delay = Number(document.getElementById("speed").value);
+                await new Promise(resolve => setTimeout(resolve, delay));
+            }
+
+            running = false;
+            setStatus("Sudoku solved successfully!", "green");
+        }
+
+        function resetPuzzle() {
+            stopAnimation();
+            if (originalBoard === null) return;
+            loadBoard(originalBoard);
+            setStatus("Puzzle reset.", "green");
+        }
+
+        init();
+    </script>
+</body>
+</html>
