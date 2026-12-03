@@ -1,4 +1,3 @@
-
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 from pathlib import Path
@@ -35,6 +34,13 @@ class SudokuGUI:
         # Keep track of the original selected puzzle
         self.original_board = None
         self.current_puzzle_name = ""
+
+        # Animation state
+        self.animation_steps = []
+        self.animation_index = 0
+        self.animation_job = None
+        self.active_cell = None
+        self.animation_delay = 80  # milliseconds between visible actions
 
         # Store Sudoku Entry widgets
         self.entries = [
@@ -175,6 +181,28 @@ class SudokuGUI:
         )
         reset_button.grid(row=0, column=1, padx=10)
 
+        # Animation speed control (lower milliseconds = faster animation)
+        speed_frame = tk.Frame(self.root)
+        speed_frame.pack(pady=(0, 8))
+
+        tk.Label(
+            speed_frame,
+            text="Animation delay (ms):",
+            font=("Arial", 9)
+        ).pack(side="left", padx=5)
+
+        self.speed_scale = tk.Scale(
+            speed_frame,
+            from_=20,
+            to=500,
+            orient="horizontal",
+            length=220,
+            resolution=10,
+            command=self.change_animation_speed
+        )
+        self.speed_scale.set(self.animation_delay)
+        self.speed_scale.pack(side="left")
+
         # Status message
         self.status_label = tk.Label(
             self.root,
@@ -201,6 +229,10 @@ class SudokuGUI:
             fg="gray"
         )
         instructions.pack(pady=10)
+
+    def change_animation_speed(self, value):
+        """Update the delay between displayed solver actions."""
+        self.animation_delay = int(float(value))
 
     def validate_cell_input(self, value):
         """Allow only one digit from 1 to 9, or an empty cell."""
@@ -261,6 +293,7 @@ class SudokuGUI:
     def select_puzzle(self, event=None):
         """Load the puzzle selected from the dropdown."""
 
+        self.stop_animation()
         puzzle_name = self.puzzle_selector.get()
 
         if puzzle_name not in self.puzzle_options:
@@ -281,6 +314,7 @@ class SudokuGUI:
     def upload_puzzle(self):
         """Allow the user to upload a Sudoku puzzle from a text file."""
 
+        self.stop_animation()
         file_path = filedialog.askopenfilename(
             title="Upload Sudoku Puzzle",
             filetypes=[
@@ -337,72 +371,166 @@ class SudokuGUI:
             )
 
     def solve_puzzle(self):
-        """Validate and solve the current Sudoku puzzle."""
+        """Record the solver actions, then animate them on the board."""
+
+        # Prevent starting a second animation while one is already running
+        if self.animation_job is not None:
+            return
 
         board = self.get_board()
 
-        # Check for contradictory clues
+        # Check for contradictory clues before running the solver
         if has_contradictory_clues(board):
-
             self.status_label.config(
                 text="Status: Invalid Sudoku puzzle!",
                 fg="red"
             )
-
             messagebox.showerror(
                 "Invalid Puzzle",
                 "There are duplicate or invalid numbers in the board."
             )
             return
 
-        # Make a copy because the solver modifies the board
+        # Solve a copy so the original board remains available for Reset
         solved_board = copy_puzzle(board)
+        self.animation_steps = []
 
-        # Call the recursive backtracking solver
-        if solve_sudoku(solved_board):
-
-            # Display the solution
-            for row in range(9):
-                for col in range(9):
-
-                    entry = self.entries[row][col]
-
-                    entry.config(state="normal")
-                    entry.delete(0, tk.END)
-                    entry.insert(0, str(solved_board[row][col]))
-
-                    if board[row][col] == 0:
-                        entry.config(
-                            state="readonly",
-                            readonlybackground="#e2f5e9",
-                            fg="#187a3b"
-                        )
-                    else:
-                        entry.config(
-                            state="readonly",
-                            readonlybackground="#e8eef7",
-                            fg="black"
-                        )
-
-            self.status_label.config(
-                text="Status: Sudoku solved successfully!",
-                fg="green"
-            )
-
-        else:
-
+        if not solve_sudoku(solved_board, self.animation_steps):
             self.status_label.config(
                 text="Status: No solution exists!",
                 fg="red"
             )
-
             messagebox.showerror(
                 "No Solution",
                 "The Sudoku puzzle cannot be solved."
             )
+            return
+
+        # Start from the original puzzle and replay the recorded actions
+        self.load_puzzle(board)
+        self.animation_index = 0
+        self.active_cell = None
+        self.status_label.config(
+            text=f"Status: Solving... 0/{len(self.animation_steps)} actions",
+            fg="blue"
+        )
+        self.play_next_step()
+
+    def play_next_step(self):
+        """Display one recorded solver action, then schedule the next one"""
+
+        if self.animation_index >= len(self.animation_steps):
+            self.animation_job = None
+            self.finish_animation()
+            return
+
+        step = self.animation_steps[self.animation_index]
+        row = step["row"]
+        col = step["col"]
+        entry = self.entries[row][col]
+        action = step["action"]
+
+        # Remove the previous cell highlight.
+        if self.active_cell is not None:
+            old_row, old_col = self.active_cell
+            old_entry = self.entries[old_row][old_col]
+            if self.original_board[old_row][old_col] == 0:
+                old_entry.config(
+                    readonlybackground="#e2f5e9" if old_entry.get() else "white",
+                    bg="white"
+                )
+
+        if action == "select":
+            self.active_cell = (row, col)
+            entry.config(state="normal", bg="#fff2a8")
+            self.status_label.config(
+                text=(
+                    f"Status: Checking row {row + 1}, column {col + 1} "
+                    f"(step {self.animation_index + 1}/{len(self.animation_steps)})"
+                ),
+                fg="blue"
+            )
+
+        elif action == "place":
+            entry.config(state="normal")
+            entry.delete(0, tk.END)
+            entry.insert(0, str(step["number"]))
+            entry.config(
+                state="readonly",
+                readonlybackground="#e2f5e9",
+                fg="#187a3b"
+            )
+            self.active_cell = None
+            self.status_label.config(
+                text=(
+                    f"Status: Placed {step['number']} at row {row + 1}, "
+                    f"column {col + 1} "
+                    f"(step {self.animation_index + 1}/{len(self.animation_steps)})"
+                ),
+                fg="green"
+            )
+
+        elif action == "backtrack":
+            entry.config(state="normal")
+            entry.delete(0, tk.END)
+            entry.config(bg="white", fg="black")
+            self.active_cell = None
+            self.status_label.config(
+                text=(
+                    f"Status: Backtracking at row {row + 1}, "
+                    f"column {col + 1} - removing {step['number']} "
+                    f"(step {self.animation_index + 1}/{len(self.animation_steps)})"
+                ),
+                fg="red"
+            )
+
+        self.animation_index += 1
+        self.animation_job = self.root.after(
+            self.animation_delay,
+            self.play_next_step
+        )
+
+    def finish_animation(self):
+        """Apply final cell styling after all recorded actions are displayed"""
+
+        for row in range(9):
+            for col in range(9):
+                entry = self.entries[row][col]
+                entry.config(state="normal")
+
+                if self.original_board[row][col] == 0:
+                    entry.config(
+                        state="readonly",
+                        readonlybackground="#e2f5e9",
+                        fg="#187a3b"
+                    )
+                else:
+                    entry.config(
+                        state="readonly",
+                        readonlybackground="#e8eef7",
+                        fg="black"
+                    )
+
+        self.status_label.config(
+            text="Status: Sudoku solved successfully!",
+            fg="green"
+        )
+
+    def stop_animation(self):
+        """Cancel any scheduled animation before changing or resetting a puzzle"""
+
+        if self.animation_job is not None:
+            self.root.after_cancel(self.animation_job)
+            self.animation_job = None
+
+        self.animation_steps = []
+        self.animation_index = 0
+        self.active_cell = None
 
     def reset_puzzle(self):
-        """Restore the currently selected or uploaded puzzle."""
+        """Restore the currently selected or uploaded puzzle"""
+
+        self.stop_animation()
 
         if self.original_board is None:
             return
